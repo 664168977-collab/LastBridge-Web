@@ -16,7 +16,7 @@ async function bounded(task,ms=1200){
 }
 const storage=bounded(Promise.resolve().then(()=>caches.open('lastbridge-web-48')));
 function update(){
- if(failed||!el('bar'))return;
+ if(failed||selecting||!el('bar'))return;
  const loaded=[...progress.values()].reduce((s,v)=>s+v,0);
  el('bar').style.width=(loaded/total*100)+'%';
  el('status').textContent=loaded===total?'正在启动炮车…':
@@ -97,7 +97,83 @@ function gameFetch(file){
  files.delete(file);
  return response?Promise.resolve(response):fetch(assets[file]||file);
 }
-const prepared=location.protocol==='file:'?Promise.resolve():Promise.all([prepare('index.wasm','e',4),prepare('index.pck','p',2)]);
+const localMode=new URLSearchParams(location.search).has('local');
+const packHash='2183501f52a5bcd16dcb47a83f53492e2085e4cd9f7fee8949b7e17ec284effc';
+let selecting=localMode;
+async function verifyPack(blob){
+ if(blob.size!==13497476)throw Error('size');
+ const bytes=await blob.arrayBuffer();
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==packHash)throw Error('digest');
+ // Offsets only apply to this exact validated ZIP. Never execute scripts from the archive.
+ return [new Blob([bytes.slice(44,9255966)]),new Blob([bytes.slice(9256006,13497338)])];
+}
+async function usePack(pack,cache){
+ const [gz,pck]=await verifyPack(pack);
+ const inflated=gz.stream().pipeThrough(new DecompressionStream('gzip'));
+ files.set('index.wasm',new Response(inflated,{headers:{'Content-Type':'application/wasm'}}));
+ files.set('index.pck',new Response(pck));
+ const jobs=[];
+ for(const [tag,blob] of [['e',gz],['p',pck]]){
+  let pos=0;
+  for(const [path,n] of chunks[tag]){
+   mark(path,n);
+   if(cache)jobs.push(bounded(cache.put(path,new Response(blob.slice(pos,pos+n))),2200));
+   pos+=n;
+  }
+ }
+ return Promise.all(jobs);
+}
+async function localStart(){
+ const cache=await storage;
+ const picker=el('pick');
+ const note=el('status');
+ const launch=async(blob)=>{
+  picker.hidden=true;
+  note.textContent='正在校验本地资源包…';
+  try{await usePack(blob,cache)}
+  catch(e){
+   note.textContent='请重新选择原始 LastBridge-48.zip，无需解压';
+   picker.hidden=false;
+   return false;
+  }
+  return true;
+ };
+ if(typeof DecompressionStream==='undefined'||!crypto.subtle){
+  note.textContent='请使用新版 Safari、Chrome 或选择在线加载';
+  return new Promise(()=>{});
+ }
+ if(cache){
+  const old=await bounded(Promise.all(['index.wasm?build=6498359b','game-5611c979.pck?build=5611c979'].map(u=>cache.match(u))));
+  if(old&&old.every(Boolean)){
+   files.set('index.wasm',old[0]);files.set('index.pck',old[1]);hits=14;
+   [...chunks.e,...chunks.p].forEach(([url,n])=>mark(url,n));
+   selecting=false;el('localActions').hidden=true;el('track').hidden=false;
+   return;
+  }
+  const all=[...chunks.e,...chunks.p];
+  const entries=await bounded(Promise.all(all.map(([u])=>cache.match(u))));
+  if(entries&&entries.every(Boolean)){
+   selecting=false;el('localActions').hidden=true;el('track').hidden=false;
+   return Promise.all([prepare('index.wasm','e',4),prepare('index.pck','p',2)]);
+  }
+ }
+ note.textContent='选择朋友发来的 LastBridge-48.zip，无需解压';
+ picker.hidden=false;
+ return new Promise(resolve=>{
+  el('pack').onchange=async e=>{
+   const blob=e.target.files[0];
+   if(!blob)return;
+   e.target.value='';
+   if(!await launch(blob))return;
+   selecting=false;el('localActions').hidden=true;el('track').hidden=false;
+   resolve();
+  };
+ });
+}
+const prepared=location.protocol==='file:'?Promise.resolve():localMode?new Promise((resolve,reject)=>{
+ document.addEventListener('DOMContentLoaded',()=>localStart().then(resolve,reject),{once:true});
+}):Promise.all([prepare('index.wasm','e',4),prepare('index.pck','p',2)]);
 prepared.catch(()=>{});
 </script>
 <meta name="theme-color" content="#060f1c">
@@ -122,11 +198,25 @@ p{font-size:3.7cqw;line-height:1.6;color:#c4d8e5;margin:4% 0}
 button{border:0;border-radius:2cqw;background:#ffb635;color:#181a23;box-shadow:0 4px #a75213;padding:4% 0;font:bold 5cqw system-ui;cursor:pointer}
 button:active{transform:translateY(3px);box-shadow:none}
 footer{font-size:3cqw;color:#8ba8bf;margin-top:8%}
+#pick{display:block;background:#ffb636;color:#171e28;padding:4% 0;border-radius:2cqw;font-size:4.5cqw;font-weight:800;cursor:pointer;position:relative}
+#pack{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+a{color:#74eee8;display:inline-block;padding:2.5%;font-size:3.6cqw;text-decoration:none}
+#localActions{margin-bottom:-5%}
+footer{margin-top:5%}
 </style></head><body><main>
 <canvas id="canvas" width="540" height="960" tabindex="0" aria-label="断桥守夜" oncontextmenu="return false"></canvas>
 <section id="splash"><h1>断桥守夜</h1><small>LAST BRIDGE</small>
 <div id="track"><div id="bar"></div></div><p id="status" role="status">正在准备守桥装备…</p>
 <button hidden id="retry" onclick="location.reload()">重新加载</button>
+<div id="localActions" hidden><label id="pick" hidden>选择游戏资源包<input id="pack" type="file" accept=".zip,application/zip,application/x-zip-compressed"></label><a href="./">没有资源包？在线加载</a></div>
+<a id="switch" href="?local=1" hidden>已有资源包？从手机导入</a>
+<script>
+el('localActions').hidden=!localMode;
+el('track').hidden=localMode;
+el('switch').hidden=localMode;
+if(localMode)el('status').textContent='正在检查本地资源…';
+else setTimeout(()=>{if(!el('splash').hidden)el('switch').hidden=false},4500);
+</script>
 <footer>建议竖屏游玩　·　进度保存在当前浏览器</footer></section></main>
 <script>if(/MicroMessenger|QQ\//i.test(navigator.userAgent))document.querySelector('footer').textContent='加载慢？点右上角「…」在系统浏览器打开';</script>
 <script src="engine-48.js"></script>
@@ -147,10 +237,12 @@ async function start(){
  clearTimeout(watchdog);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  el('splash').hidden=true;
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js').catch(()=>{});
  console.info('[Bridge] ready '+Math.round(performance.now())+'ms');
 }
 start().catch(err=>{console.error(err);fail('游戏启动失败，请检查网络或用 Safari、Chrome 重试。')});
 </script></body></html>
+
 
 
 
