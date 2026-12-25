@@ -2,6 +2,42 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+const assets={'index.wasm':'index.wasm','index.pck':'game-5611c979.pck'};
+const cacheName='lastbridge-web-48';
+const pending=new Map();
+const storage=(async()=>{try{return await caches.open(cacheName)}catch{return null}})();
+async function loadAsset(file){
+ const url=assets[file];
+ if(!url)return fetch(file);
+ const cache=await storage;
+ const key=new URL(url,location.href);
+ key.searchParams.set('build',file==='index.wasm'?'6498359b':'5611c979');
+ if(cache){
+  try{
+   const saved=await cache.match(key);
+   if(saved){console.info('[Bridge] cached',file);return saved}
+  }catch{}
+ }
+ const response=await fetch(url,{cache:'force-cache'});
+ if(response.ok&&cache){
+  try{cache.put(key,response.clone()).catch(()=>{})}catch{}
+ }
+ return response;
+}
+function gameFetch(file){
+ const task=pending.get(file);
+ pending.delete(file);
+ return task||loadAsset(file);
+}
+if(location.protocol!=='file:'){
+ for(const file of Object.keys(assets)){
+  const task=loadAsset(file);
+  task.catch(()=>{});
+  pending.set(file,task);
+ }
+}
+</script>
 <meta name="theme-color" content="#060f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="驾驶炮车守住最后的桥。左右滑动，击破宝箱，挑战星蚀司祭。">
@@ -14,7 +50,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-ac
 body{background:radial-gradient(ellipse,#143047,transparent 74%);display:grid;place-items:center;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{position:relative;width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*9/16));aspect-ratio:9/16;max-height:100%;background:#061320;box-shadow:0 0 70px #0008;container-type:inline-size}
 canvas,section{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;outline:none;touch-action:none}
-section{background:linear-gradient(0deg,#07131f 37%,transparent 63%),url(cover.png) center 5%/auto 65% no-repeat,#061320;display:flex;flex-direction:column;justify-content:flex-end;padding:0 8% 10%;text-align:center}
+section{background:linear-gradient(0deg,#07131f 37%,transparent 63%),url(cover.webp) center 5%/auto 65% no-repeat,#061320;display:flex;flex-direction:column;justify-content:flex-end;padding:0 8% 10%;text-align:center}
 [hidden]{display:none}
 h1{font-size:12cqw;margin:0;letter-spacing:.09em;font-weight:950;line-height:1.2;transform:skew(-7deg);text-shadow:0 4px #11485a,0 8px 22px #000}
 small{color:#6ff4f4;font-size:3cqw;font-weight:700;letter-spacing:.32em;margin:3% 0 9%}
@@ -30,7 +66,7 @@ footer{font-size:3cqw;color:#8ba8bf;margin-top:8%}
 <div id="track"><div id="bar"></div></div><p id="status" role="status">正在准备守桥装备…</p>
 <button hidden id="retry" onclick="location.reload()">重新加载</button>
 <footer>建议竖屏游玩　·　进度保存在当前浏览器</footer></section></main>
-<script src="index.js"></script>
+<script src="engine-48.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 function fail(msg){el('status').textContent=msg;el('track').hidden=true;el('retry').hidden=false}
@@ -39,15 +75,18 @@ async function start(){
  if(typeof Engine==='undefined')return fail('网络连接中断，请重新加载。');
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length)return fail('浏览器缺少 '+missing.join('、')+'，请用新版 Safari 或 Chrome 打开。');
- const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":17298808,"index.wasm":38034280},onExit:()=>location.reload()});
+ const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":4241332,"index.wasm":38034280},onExit:()=>location.reload()});
  await engine.startGame({onProgress:(n,t)=>{
   if(!t)return;
   const p=Math.min(100,Math.floor(n/t*100));
   el('bar').style.width=p+'%';
   el('status').textContent=p<100?'正在加载　'+p+'%':'正在启动炮车…';
  }});
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  el('splash').hidden=true;
+ console.info('[Bridge] ready '+Math.round(performance.now())+'ms');
 }
 start().catch(err=>{console.error(err);fail('游戏启动失败，请检查网络或用 Safari、Chrome 重试。')});
 </script></body></html>
+
 
