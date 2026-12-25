@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#060f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="驾驶炮车守住最后的桥。左右滑动，击破宝箱，挑战星蚀司祭。">
+<title>断桥守夜 · 网页版</title>
+<link rel="icon" href="index.icon.png"><link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;background:#040915;color:#f2f8ff;font:16px system-ui,sans-serif}
+body{background:radial-gradient(ellipse,#143047,transparent 74%);display:grid;place-items:center;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:relative;width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*9/16));aspect-ratio:9/16;max-height:100%;background:#061320;box-shadow:0 0 70px #0008;container-type:inline-size}
+canvas,section{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;outline:none;touch-action:none}
+section{background:linear-gradient(0deg,#07131f 37%,transparent 63%),url(cover.png) center 5%/auto 65% no-repeat,#061320;display:flex;flex-direction:column;justify-content:flex-end;padding:0 8% 10%;text-align:center}
+[hidden]{display:none}
+h1{font-size:12cqw;margin:0;letter-spacing:.09em;font-weight:950;line-height:1.2;transform:skew(-7deg);text-shadow:0 4px #11485a,0 8px 22px #000}
+small{color:#6ff4f4;font-size:3cqw;font-weight:700;letter-spacing:.32em;margin:3% 0 9%}
+p{font-size:3.7cqw;line-height:1.6;color:#c4d8e5;margin:4% 0}
+#track{height:1.4cqw;background:#20394b;overflow:hidden;border-radius:4px}
+#bar{background:linear-gradient(90deg,#ed7120,#ffce55);height:100%;width:0;transition:width .15s}
+button{border:0;border-radius:2cqw;background:#ffb635;color:#181a23;box-shadow:0 4px #a75213;padding:4% 0;font:bold 5cqw system-ui;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+footer{font-size:3cqw;color:#8ba8bf;margin-top:8%}
+</style></head><body><main>
+<canvas id="canvas" width="540" height="960" tabindex="0" aria-label="断桥守夜" oncontextmenu="return false"></canvas>
+<section id="splash"><h1>断桥守夜</h1><small>LAST BRIDGE</small>
+<div id="track"><div id="bar"></div></div><p id="status" role="status">正在准备守桥装备…</p>
+<button hidden id="retry" onclick="location.reload()">重新加载</button>
+<footer>建议竖屏游玩　·　进度保存在当前浏览器</footer></section></main>
+<script src="index.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+function fail(msg){el('status').textContent=msg;el('track').hidden=true;el('retry').hidden=false}
+async function start(){
+ if(location.protocol==='file:')return fail('请通过游戏网址打开，不能直接双击本地文件。');
+ if(typeof Engine==='undefined')return fail('网络连接中断，请重新加载。');
+ const missing=Engine.getMissingFeatures({threads:false});
+ if(missing.length)return fail('浏览器缺少 '+missing.join('、')+'，请用新版 Safari 或 Chrome 打开。');
+ const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":17298808,"index.wasm":38034280},onExit:()=>location.reload()});
+ await engine.startGame({onProgress:(n,t)=>{
+  if(!t)return;
+  const p=Math.min(100,Math.floor(n/t*100));
+  el('bar').style.width=p+'%';
+  el('status').textContent=p<100?'正在加载　'+p+'%':'正在启动炮车…';
+ }});
+ el('splash').hidden=true;
+}
+start().catch(err=>{console.error(err);fail('游戏启动失败，请检查网络或用 Safari、Chrome 重试。')});
+</script></body></html>
+
