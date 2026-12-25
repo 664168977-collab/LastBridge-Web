@@ -1,42 +1,104 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
+<link rel="preload" href="engine-48.js" as="script">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script>
+const chunks={"e":[["parts48/e-c6438013a8af.bin",1048576,"c6438013a8af750023558122730de1042d32f46eb6f3966417ad1aecde7d1d21"],["parts48/e-c86ff100990f.bin",1048576,"c86ff100990fd5df1d5d7ef598f55be9b24a77300a5cc6711f7160bd83efdb13"],["parts48/e-aca246dc2162.bin",1048576,"aca246dc2162d7868dda1aa3dcf6ba8c76454942cc1d47d0f638fd22927b281b"],["parts48/e-590ff228eed0.bin",1048576,"590ff228eed0b6da70d4e19d09ea0abcb7ba878bd9e1d7b7491138d09ba39b0b"],["parts48/e-1648c3388db5.bin",1048576,"1648c3388db565e3bf158196dac1a9ebec127779f45c2b80b141a59b9a831555"],["parts48/e-b98177554de4.bin",1048576,"b98177554de498d75ab4ff5e9e61bcdffc9d33fa2b84a0639a9910cbf3ca4f65"],["parts48/e-1eb7324c26f6.bin",1048576,"1eb7324c26f6c4281ff1a3d642241b49202cd33b417dc7b24f9035019ee61395"],["parts48/e-27d6840e584d.bin",1048576,"27d6840e584dd5a6919549caea5f97b1797f84e28fcf84a71899245028a7c02a"],["parts48/e-f26737d23fa6.bin",867314,"f26737d23fa6757f2061cb54539d55a8faf4d1e8cec8f1ed619cf3fb96c19dd4"]],"p":[["parts48/p-9debf9152836.bin",1048576,"9debf91528364dd71dba8fa1795e8b7216674105b78af334373ac022eec69405"],["parts48/p-8b61970f111f.bin",1048576,"8b61970f111f73b55217a87613c75ccdba946e3e030260b4538d038fbd031537"],["parts48/p-d085112f1b49.bin",1048576,"d085112f1b49448b270fd75b9ef737b6d3484debf9420e07f4b0f8f0c5c89093"],["parts48/p-99db5a3c904c.bin",1048576,"99db5a3c904cef6129290a6e42fe7342d97b719d922c91ecd5a8a9cfa461556f"],["parts48/p-049142eebc4b.bin",47028,"049142eebc4bf1757887a94da3515a665f1d0e46430bb247efe1d2575192a563"]]};
 const assets={'index.wasm':'index.wasm','index.pck':'game-5611c979.pck'};
-const cacheName='lastbridge-web-48';
-const pending=new Map();
-const storage=(async()=>{try{return await caches.open(cacheName)}catch{return null}})();
-async function loadAsset(file){
- const url=assets[file];
- if(!url)return fetch(file);
- const cache=await storage;
- const key=new URL(url,location.href);
- key.searchParams.set('build',file==='index.wasm'?'6498359b':'5611c979');
- if(cache){
+const files=new Map(), progress=new Map();
+const total=[...chunks.e,...chunks.p].reduce((s,x)=>s+x[1],0);
+const el=id=>document.getElementById(id);
+let failed=false, lastChange=Date.now(), retries=0, hits=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function bounded(task,ms=1200){
+ try{return await Promise.race([task,wait(ms).then(()=>null)])}catch{return null}
+}
+const storage=bounded(Promise.resolve().then(()=>caches.open('lastbridge-web-48')));
+function update(){
+ if(failed||!el('bar'))return;
+ const loaded=[...progress.values()].reduce((s,v)=>s+v,0);
+ el('bar').style.width=(loaded/total*100)+'%';
+ el('status').textContent=loaded===total?'正在启动炮车…':
+  (retries?'正在重试　':'正在加载　')+(loaded/1000000).toFixed(1)+' / '+(total/1000000).toFixed(1)+' MB';
+ el('retry').hidden=Date.now()-lastChange<18000;
+}
+function mark(path,n){
+ if(n>(progress.get(path)||0))lastChange=Date.now();
+ progress.set(path,n);
+}
+async function part(info,cache){
+ const [url,size,hash]=info;
+ for(let n=0;n<4;n++){
+  const controller=new AbortController();
+  let timeout;
+  const reset=()=>{clearTimeout(timeout);timeout=setTimeout(()=>controller.abort(),16000)};
   try{
-   const saved=await cache.match(key);
-   if(saved){console.info('[Bridge] cached',file);return saved}
-  }catch{}
+   let response=cache&&n===0?await bounded(cache.match(url)):null;
+   const cached=!!response;
+   reset();
+   if(!response)response=await fetch(url,{signal:controller.signal,cache:n?'reload':'force-cache'});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const reader=response.body.getReader(),data=new Uint8Array(size);
+   let offset=0;
+   for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    reset();data.set(value,offset);offset+=value.length;mark(url,offset);
+   }
+   if(offset!==size)throw Error('partial');
+   if(crypto.subtle){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+    if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==hash)throw Error('integrity');
+   }
+   if(cached)hits++;
+   else if(cache)await bounded(cache.put(url,new Response(data)),500);
+   return data;
+  }catch(err){
+   controller.abort();mark(url,0);
+   if(n===3)throw err;
+   retries++;await wait(350*(n+1));retries--;
+  }finally{clearTimeout(timeout)}
  }
- const response=await fetch(url,{cache:'force-cache'});
- if(response.ok&&cache){
-  try{cache.put(key,response.clone()).catch(()=>{})}catch{}
+}
+async function prepare(file,tag,workers){
+ const cache=await storage;
+ const key=new URL(assets[file],location.href);
+ key.searchParams.set('build',tag==='e'?'6498359b':'5611c979');
+ const saved=cache?await bounded(cache.match(key)):null;
+ if(saved){
+  chunks[tag].forEach(([url,len])=>{mark(url,len);hits++});
+  files.set(file,saved);return;
  }
- return response;
+ if(tag==='e'&&typeof DecompressionStream==='undefined'){
+  const response=await fetch(assets[file],{cache:'force-cache'});
+  if(!response.ok)throw Error('wasm');
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength!==38034280)throw Error('wasm incomplete');
+  if(cache)bounded(cache.put(key,new Response(bytes)));
+  files.set(file,new Response(bytes));
+  chunks.e.forEach(([url,len])=>mark(url,len));return;
+ }
+ const list=chunks[tag], blocks=[];
+ let index=0;
+ async function worker(){
+  while(index<list.length&&!failed){
+   const i=index++;
+   blocks[i]=await part(list[i],cache);
+  }
+ }
+ await Promise.all(Array.from({length:workers},worker));
+ const blob=new Blob(blocks);
+ if(tag==='e')files.set(file,new Response(blob.stream().pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}}));
+ else files.set(file,new Response(blob));
 }
 function gameFetch(file){
- const task=pending.get(file);
- pending.delete(file);
- return task||loadAsset(file);
+ const response=files.get(file);
+ files.delete(file);
+ return response?Promise.resolve(response):fetch(assets[file]||file);
 }
-if(location.protocol!=='file:'){
- for(const file of Object.keys(assets)){
-  const task=loadAsset(file);
-  task.catch(()=>{});
-  pending.set(file,task);
- }
-}
+const prepared=location.protocol==='file:'?Promise.resolve():Promise.all([prepare('index.wasm','e',4),prepare('index.pck','p',2)]);
+prepared.catch(()=>{});
 </script>
 <meta name="theme-color" content="#060f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,27 +128,30 @@ footer{font-size:3cqw;color:#8ba8bf;margin-top:8%}
 <div id="track"><div id="bar"></div></div><p id="status" role="status">正在准备守桥装备…</p>
 <button hidden id="retry" onclick="location.reload()">重新加载</button>
 <footer>建议竖屏游玩　·　进度保存在当前浏览器</footer></section></main>
+<script>if(/MicroMessenger|QQ\//i.test(navigator.userAgent))document.querySelector('footer').textContent='加载慢？点右上角「…」在系统浏览器打开';</script>
 <script src="engine-48.js"></script>
 <script>
-const el=id=>document.getElementById(id);
-function fail(msg){el('status').textContent=msg;el('track').hidden=true;el('retry').hidden=false}
+const meter=setInterval(update,200);
+function fail(msg){failed=true;clearInterval(meter);el('status').textContent=msg;el('track').hidden=true;el('retry').hidden=false}
 async function start(){
  if(location.protocol==='file:')return fail('请通过游戏网址打开，不能直接双击本地文件。');
  if(typeof Engine==='undefined')return fail('网络连接中断，请重新加载。');
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length)return fail('浏览器缺少 '+missing.join('、')+'，请用新版 Safari 或 Chrome 打开。');
  const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":4241332,"index.wasm":38034280},onExit:()=>location.reload()});
- await engine.startGame({onProgress:(n,t)=>{
-  if(!t)return;
-  const p=Math.min(100,Math.floor(n/t*100));
-  el('bar').style.width=p+'%';
-  el('status').textContent=p<100?'正在加载　'+p+'%':'正在启动炮车…';
- }});
+ await prepared;
+ update();clearInterval(meter);
+ console.info('[Bridge] parts ready '+Math.round(performance.now())+'ms cached '+hits+'/14');
+ const watchdog=setTimeout(()=>fail('启动超时，请用 Safari 或 Chrome 打开。'),45000);
+ await engine.startGame();
+ clearTimeout(watchdog);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  el('splash').hidden=true;
  console.info('[Bridge] ready '+Math.round(performance.now())+'ms');
 }
 start().catch(err=>{console.error(err);fail('游戏启动失败，请检查网络或用 Safari、Chrome 重试。')});
 </script></body></html>
+
+
 
 
