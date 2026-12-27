@@ -4,8 +4,8 @@
 <link rel="preload" href="engine-48.js" as="script">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script>
-const chunks={"e":[["parts48/e-c6438013a8af.bin",1048576,"c6438013a8af750023558122730de1042d32f46eb6f3966417ad1aecde7d1d21"],["parts48/e-c86ff100990f.bin",1048576,"c86ff100990fd5df1d5d7ef598f55be9b24a77300a5cc6711f7160bd83efdb13"],["parts48/e-aca246dc2162.bin",1048576,"aca246dc2162d7868dda1aa3dcf6ba8c76454942cc1d47d0f638fd22927b281b"],["parts48/e-590ff228eed0.bin",1048576,"590ff228eed0b6da70d4e19d09ea0abcb7ba878bd9e1d7b7491138d09ba39b0b"],["parts48/e-1648c3388db5.bin",1048576,"1648c3388db565e3bf158196dac1a9ebec127779f45c2b80b141a59b9a831555"],["parts48/e-b98177554de4.bin",1048576,"b98177554de498d75ab4ff5e9e61bcdffc9d33fa2b84a0639a9910cbf3ca4f65"],["parts48/e-1eb7324c26f6.bin",1048576,"1eb7324c26f6c4281ff1a3d642241b49202cd33b417dc7b24f9035019ee61395"],["parts48/e-27d6840e584d.bin",1048576,"27d6840e584dd5a6919549caea5f97b1797f84e28fcf84a71899245028a7c02a"],["parts48/e-f26737d23fa6.bin",867314,"f26737d23fa6757f2061cb54539d55a8faf4d1e8cec8f1ed619cf3fb96c19dd4"]],"p":[["parts52/p-57d96f5e32e3.bin",1048576,"57d96f5e32e3d52b224fdf9564e39a5885da3bf9b5f70fd437c76e7925ca7b66"],["parts52/p-8b61970f111f.bin",1048576,"8b61970f111f73b55217a87613c75ccdba946e3e030260b4538d038fbd031537"],["parts52/p-f2107f41e673.bin",1048576,"f2107f41e6731a344612edf327dad858e7a2e489f77fa10d8f4e532abaa1fcb2"],["parts52/p-8c54c587eb9f.bin",1048576,"8c54c587eb9f11bd4ed5ea51a1d2eb921aa50de87a36187055c2cb40b700ab2e"],["parts52/p-5ad5713580f5.bin",64520,"5ad5713580f5ccb4662bf9f29d8f85fcb626bb189e2e89acffe42575c0863820"]]};
-const assets={'index.wasm':'index.wasm','index.pck':'game-4af692db.pck'};
+const chunks={"e":[["parts48/e-c6438013a8af.bin",1048576,"c6438013a8af750023558122730de1042d32f46eb6f3966417ad1aecde7d1d21"],["parts48/e-c86ff100990f.bin",1048576,"c86ff100990fd5df1d5d7ef598f55be9b24a77300a5cc6711f7160bd83efdb13"],["parts48/e-aca246dc2162.bin",1048576,"aca246dc2162d7868dda1aa3dcf6ba8c76454942cc1d47d0f638fd22927b281b"],["parts48/e-590ff228eed0.bin",1048576,"590ff228eed0b6da70d4e19d09ea0abcb7ba878bd9e1d7b7491138d09ba39b0b"],["parts48/e-1648c3388db5.bin",1048576,"1648c3388db565e3bf158196dac1a9ebec127779f45c2b80b141a59b9a831555"],["parts48/e-b98177554de4.bin",1048576,"b98177554de498d75ab4ff5e9e61bcdffc9d33fa2b84a0639a9910cbf3ca4f65"],["parts48/e-1eb7324c26f6.bin",1048576,"1eb7324c26f6c4281ff1a3d642241b49202cd33b417dc7b24f9035019ee61395"],["parts48/e-27d6840e584d.bin",1048576,"27d6840e584dd5a6919549caea5f97b1797f84e28fcf84a71899245028a7c02a"],["parts48/e-f26737d23fa6.bin",867314,"f26737d23fa6757f2061cb54539d55a8faf4d1e8cec8f1ed619cf3fb96c19dd4"]],"p":[["parts53/p-710211004686.bin",1048576,"71021100468624805e94db5b92bfb2be8c9cd7d9cd361cca47ae7de01a78a00a"],["parts53/p-8b61970f111f.bin",1048576,"8b61970f111f73b55217a87613c75ccdba946e3e030260b4538d038fbd031537"],["parts53/p-8e6916083bbe.bin",1048576,"8e6916083bbe038592ef0742845e4e769aa6d3b5cc31fc579d6957e1ddb9cdc3"],["parts53/p-f64d3c2f6f43.bin",1048576,"f64d3c2f6f43344be02b42a367142d8d851e13d81eca23f127e57fe006c101c4"],["parts53/p-e1624465d1b9.bin",65496,"e1624465d1b9d4ba4061a2db2671f2391bd1a7e5e13d3ca10ce42a2990e91ae5"]]};
+const assets={'index.wasm':'index.wasm','index.pck':'game-bf93ca7b.pck'};
 const files=new Map(), progress=new Map();
 const total=[...chunks.e,...chunks.p].reduce((s,x)=>s+x[1],0);
 const el=id=>document.getElementById(id);
@@ -64,7 +64,7 @@ async function part(info,cache){
 async function prepare(file,tag,workers){
  const cache=await storage;
  const key=new URL(assets[file],location.href);
- key.searchParams.set('build',tag==='e'?'6498359b':'4af692db');
+ key.searchParams.set('build',tag==='e'?'6498359b':'bf93ca7b');
  const saved=cache?await bounded(cache.match(key)):null;
  if(saved){
   chunks[tag].forEach(([url,len])=>{mark(url,len);hits++});
@@ -98,22 +98,22 @@ function gameFetch(file){
  return response?Promise.resolve(response):fetch(assets[file]||file);
 }
 const localMode=new URLSearchParams(location.search).has('local');
-const packHash='6fe50b46866316bf8f595f048d057b47f2ee3b86cb76e42a2be67f2c3aaab509';
+const packHash='bdbff87cdc8fd03961e0e9d47de92704fbe59c6b0e332eb0b2512a478b273c2a';
 let selecting=localMode;
 async function oldPack(blob){
  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
- return ['90ac308d0e1287440310b5665dc92cdddcd6388718ac882320cd8a0996db5bf6','5ca017f083666667216729cd9cfbd22d9cb4f99645a04ca993ec3f1268f7a9fd','2183501f52a5bcd16dcb47a83f53492e2085e4cd9f7fee8949b7e17ec284effc','39a56512bf47db89460eee4643b3de19da664d2175ff6fc8828d4c1cbec14b6d'].includes(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+ return ['6fe50b46866316bf8f595f048d057b47f2ee3b86cb76e42a2be67f2c3aaab509','90ac308d0e1287440310b5665dc92cdddcd6388718ac882320cd8a0996db5bf6','5ca017f083666667216729cd9cfbd22d9cb4f99645a04ca993ec3f1268f7a9fd','2183501f52a5bcd16dcb47a83f53492e2085e4cd9f7fee8949b7e17ec284effc','39a56512bf47db89460eee4643b3de19da664d2175ff6fc8828d4c1cbec14b6d'].includes(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
 }
 async function verifyPack(blob){
- if([13508112,13504064,13497476,13501984].includes(blob.size) && await oldPack(blob)){
+ if([13514968,13508112,13504064,13497476,13501984].includes(blob.size) && await oldPack(blob)){
   return [blob.slice(44,9255966),null];
  }
- if(blob.size!==13514968)throw Error('size');
+ if(blob.size!==13515944)throw Error('size');
  const bytes=await blob.arrayBuffer();
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==packHash)throw Error('digest');
  // Offsets only apply to this exact validated ZIP. Never execute scripts from the archive.
- return [new Blob([bytes.slice(44,9255966)]),new Blob([bytes.slice(9256006,13514830)])];
+ return [new Blob([bytes.slice(44,9255966)]),new Blob([bytes.slice(9256006,13515806)])];
 }
 async function usePack(pack,cache){
  const [gz,pck]=await verifyPack(pack);
@@ -145,7 +145,7 @@ async function localStart(){
   note.textContent='正在校验本地资源包…';
   try{await usePack(blob,cache)}
   catch(e){
-   note.textContent='请重新选择原始 LastBridge-52.zip，无需解压';
+   note.textContent='请重新选择原始 LastBridge-53.zip，无需解压';
    picker.hidden=false;
    return false;
   }
@@ -156,7 +156,7 @@ async function localStart(){
   return new Promise(()=>{});
  }
  if(cache){
-  const old=await bounded(Promise.all(['index.wasm?build=6498359b','game-4af692db.pck?build=4af692db'].map(u=>cache.match(u))));
+  const old=await bounded(Promise.all(['index.wasm?build=6498359b','game-bf93ca7b.pck?build=bf93ca7b'].map(u=>cache.match(u))));
   if(old&&old.every(Boolean)){
    files.set('index.wasm',old[0]);files.set('index.pck',old[1]);hits=14;
    [...chunks.e,...chunks.p].forEach(([url,n])=>mark(url,n));
@@ -170,7 +170,7 @@ async function localStart(){
    return Promise.all([prepare('index.wasm','e',4),prepare('index.pck','p',2)]);
   }
  }
- note.textContent='选择朋友发来的 LastBridge-52.zip，无需解压';
+ note.textContent='选择朋友发来的 LastBridge-53.zip，无需解压';
  picker.hidden=false;
  return new Promise(resolve=>{
   el('pack').onchange=async e=>{
@@ -217,7 +217,7 @@ a{color:#74eee8;display:inline-block;padding:2.5%;font-size:3.6cqw;text-decorati
 footer{margin-top:5%}
 </style></head><body><main>
 <canvas id="canvas" width="540" height="960" tabindex="0" aria-label="断桥守夜" oncontextmenu="return false"></canvas>
-<section id="splash"><h1>断桥守夜</h1><small>双路突围　/　0.52</small>
+<section id="splash"><h1>断桥守夜</h1><small>双路突围　/　0.53</small>
 <div id="track"><div id="bar"></div></div><p id="status" role="status">正在准备守桥装备…</p>
 <button hidden id="retry" onclick="location.reload()">重新加载</button>
 <div id="localActions" hidden><label id="pick" hidden>选择游戏资源包<input id="pack" type="file" accept=".zip,application/zip,application/x-zip-compressed"></label><a href="./">没有资源包？在线加载</a></div>
@@ -240,7 +240,7 @@ async function start(){
  if(typeof Engine==='undefined')return fail('网络连接中断，请重新加载。');
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length)return fail('浏览器缺少 '+missing.join('、')+'，请用新版 Safari 或 Chrome 打开。');
- const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":4258824,"index.wasm":38034280},onExit:()=>location.reload()});
+ const engine=new Engine({canvas:el('canvas'),executable:'index',canvasResizePolicy:0,focusCanvas:true,fileSizes:{"index.pck":4259800,"index.wasm":38034280},onExit:()=>location.reload()});
  await prepared;
  update();clearInterval(meter);
  console.info('[Bridge] parts ready '+Math.round(performance.now())+'ms cached '+hits+'/14');
